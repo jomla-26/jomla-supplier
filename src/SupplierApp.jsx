@@ -1123,9 +1123,12 @@ function ProductsView() {
   const [query, setQuery] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showVouchers, setShowVouchers] = useState(false);
+  const [showLow, setShowLow] = useState(false);
   const [showBulkImages, setShowBulkImages] = useState(false);
   const [exporting, setExporting] = useState(false);
   const { data, loading, error, reload, setData } = useFetch((signal) => api.products(undefined, signal), []);
+  const lowStock = useFetch((signal) => api.lowStock(signal), []);
+  const lowCount = lowStock.data?.items?.length ?? 0;
   const { data: meData } = useFetch(() => api.me(), []);
   const sections = meData?.sections ?? [];
 
@@ -1168,6 +1171,13 @@ function ProductsView() {
       onClose={() => setShowVouchers(false)} onChanged={reload} />;
   }
 
+  if (showLow) {
+    return <LowStockScreen data={lowStock.data} loading={lowStock.loading} error={lowStock.error} onRetry={lowStock.reload}
+      onClose={() => setShowLow(false)}
+      onPick={(name) => { setQuery(name); setShowLow(false); }}
+      onRestock={() => { setShowLow(false); setShowVouchers(true); }} />;
+  }
+
   return (
     <div className="screen">
       <h2 className="section-heading">منتجاتك</h2>
@@ -1187,6 +1197,9 @@ function ProductsView() {
           onClick={exportExcel}>
           <FileText size={16} style={{ verticalAlign: "-3px", marginLeft: 6 }} />
           {exporting ? "جارٍ التصدير…" : "تصدير كشف الأصناف Excel"}
+        </button>
+        <button className="btn-ghost" style={{ marginBottom: 0, ...(lowCount ? { borderColor: "#ff6a1a", color: "#c2410c" } : {}) }} onClick={() => { lowStock.reload(); setShowLow(true); }}>
+          <AlertTriangle size={16} style={{ verticalAlign: "-3px", marginLeft: 6 }} /> النواقص{lowCount ? ` (${lowCount})` : ""}
         </button>
         <button className="btn-ghost" style={{ marginBottom: 0 }} onClick={() => setShowVouchers(true)}>
           <Wallet size={16} style={{ verticalAlign: "-3px", marginLeft: 6 }} /> فواتير المخزون
@@ -1216,6 +1229,46 @@ function ProductsView() {
           {!visible.length && <Centered><p>لا توجد منتجات مطابقة</p></Centered>}
         </div>
       )}
+    </div>
+  );
+}
+
+// شاشة النواقص: الأصناف/الأنواع اللي نفدت أو كميتها أقل من الحد
+function LowStockScreen({ data, loading, error, onRetry, onClose, onPick, onRestock }) {
+  const items = data?.items ?? [];
+  const out = items.filter((i) => Number(i.stock_qty) <= 0);
+  const low = items.filter((i) => Number(i.stock_qty) > 0);
+  const Row = ({ i }) => (
+    <button className="detail-card" style={{ width: "100%", textAlign: "right", marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, cursor: "pointer" }}
+      onClick={() => onPick(i.name)}>
+      <span>
+        <b>{i.name}</b>{i.label ? <span className="cell-muted"> — {i.label}</span> : null}
+        {i.sku ? <div className="cell-muted" style={{ fontSize: 12 }}>رقم الصنف: {i.sku}</div> : null}
+      </span>
+      <span className={"status-pill" + (Number(i.stock_qty) <= 0 ? "" : " status-pill-approved")}
+        style={Number(i.stock_qty) <= 0 ? { background: "#fee2e2", color: "#b91c1c" } : { background: "#ffedd5", color: "#c2410c" }}>
+        {Number(i.stock_qty) <= 0 ? "نفد" : `باقي ${Number(i.stock_qty)} ${i.unit}`}
+      </span>
+    </button>
+  );
+  return (
+    <div className="screen">
+      <div className="order-detail-head">
+        <button className="icon-btn" onClick={onClose} aria-label="رجوع"><ArrowRight size={20} /></button>
+        <span className="order-row-id">النواقص</span>
+      </div>
+      <p className="eyebrow-plain">الأصناف اللي نفدت أو كميتها أقل من {data?.limit ?? 10}. اضغط على صنف لتعديل كميته، أو أضف كمية بفاتورة إضافة.</p>
+      <button className="btn-primary" style={{ marginBottom: 14 }} onClick={onRestock}>
+        <Plus size={16} style={{ verticalAlign: "-3px", marginLeft: 6 }} /> فاتورة إضافة مخزون
+      </button>
+      {loading ? <Spinner /> : error ? <ErrorState message={error} onRetry={onRetry} /> : !items.length
+        ? <Centered><p>ما فيه نواقص — كل أصنافك كميتها كافية ✅</p></Centered>
+        : (
+          <>
+            {out.length > 0 && <><h3 className="subsection-heading">نفدت ({out.length})</h3>{out.map((i) => <Row key={i.item_id} i={i} />)}</>}
+            {low.length > 0 && <><h3 className="subsection-heading" style={{ marginTop: 14 }}>أوشكت تخلص ({low.length})</h3>{low.map((i) => <Row key={i.item_id} i={i} />)}</>}
+          </>
+        )}
     </div>
   );
 }

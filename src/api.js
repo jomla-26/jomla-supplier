@@ -197,6 +197,7 @@ export const api = {
   updateSection: (id, body) => request(`/catalog/sections/${id}`, { method: "PATCH", body }),
   suppliers: () => request("/catalog/suppliers"),
   products: (params) => request("/catalog/products", { params }),
+  lowStock: (signal) => request("/catalog/low-stock", { signal }),
   createProduct: (body) => request("/catalog/products", { method: "POST", body }),
   updateProduct: (id, body) => request(`/catalog/products/${id}`, { method: "PATCH", body }),
   productVariants: (productId) => request(`/catalog/products/${productId}/variants`),
