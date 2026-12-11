@@ -159,7 +159,15 @@ function RegisterView({ onDone, onCancel }) {
   const [businessTypes, setBusinessTypes] = useState([""]);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const [challenge, setChallenge] = useState("");
+  const [otp, setOtp] = useState("");
+  const sendCode = useAction(async () => {
+    const r = await api.requestRegisterOtp("supplier", form.phone.trim());
+    setChallenge(r.challenge);
+    setOtp("");
+  });
   const submit = useAction(() => api.registerAccount("supplier", {
+    otp, challenge,
     businessName: form.name.trim(),
     phone: form.phone.trim(),
     address: form.address.trim() || undefined,
@@ -185,7 +193,7 @@ function RegisterView({ onDone, onCancel }) {
         <input className="field-input" value={form.contactPerson} onChange={set("contactPerson")} />
 
         <label className="field-label">رقم الهاتف</label>
-        <input className="field-input" value={form.phone} onChange={set("phone")}
+        <input className="field-input" value={form.phone} onChange={set("phone")} disabled={Boolean(challenge)}
           dir="ltr" style={{ textAlign: "right" }} inputMode="numeric" placeholder="09XXXXXXXX" />
 
         <label className="field-label">العنوان</label>
@@ -215,12 +223,31 @@ function RegisterView({ onDone, onCancel }) {
         <label className="field-label">تحديد الموقع على الخريطة</label>
         <RegisterLocationPicker value={location} onChange={setLocation} />
 
-        {submit.error && <p className="field-error">{submit.error}</p>}
+        {challenge && (
+          <>
+            <p className="field-hint" style={{ margin: "4px 0 8px" }}>أرسلنا رمز تحقق (6 أرقام) إلى هاتفك. اكتبه لتأكيد الرقم.</p>
+            <input className="field-input" dir="ltr" style={{ textAlign: "center", letterSpacing: 6 }} inputMode="numeric" maxLength={6}
+              autoComplete="one-time-code" placeholder="••••••" value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "").slice(0, 6))} />
+          </>
+        )}
+        {(sendCode.error || submit.error) && <p className="field-error">{sendCode.error || submit.error}</p>}
 
-        <button className="btn-primary" disabled={!valid || submit.pending}
-          onClick={() => submit.run().then(onDone).catch(() => {})}>
-          {submit.pending ? "جارٍ الإرسال…" : "إرسال طلب التسجيل"}
-        </button>
+        {!challenge ? (
+          <button className="btn-primary" disabled={!valid || sendCode.pending}
+            onClick={() => sendCode.run().catch(() => {})}>
+            {sendCode.pending ? "جارٍ إرسال الرمز…" : "إرسال رمز التحقق لهاتفي"}
+          </button>
+        ) : (
+          <>
+            <button className="btn-primary" disabled={!valid || otp.length < 6 || submit.pending}
+              onClick={() => submit.run().then(onDone).catch(() => {})}>
+              {submit.pending ? "جارٍ الإرسال…" : "تأكيد وإرسال طلب التسجيل"}
+            </button>
+            <button className="btn-ghost" disabled={sendCode.pending} onClick={() => sendCode.run().catch(() => {})}>إعادة إرسال الرمز</button>
+            <button className="btn-ghost" onClick={() => { setChallenge(""); setOtp(""); }}>تعديل رقم الهاتف</button>
+          </>
+        )}
         <button className="btn-ghost" onClick={onCancel}>إلغاء</button>
       </div>
     </div>

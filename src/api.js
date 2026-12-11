@@ -194,6 +194,7 @@ export const api = {
 
   me: () => request("/auth/me"),
     logout: () => session.clear(),
+  requestRegisterOtp: (kind, phone) => request(`/accounts/${kind}/register/otp`, { method: "POST", body: { phone } }),
   registerAccount: (kind, body) => request(`/accounts/${kind}/register`, { method: "POST", body }),
 
   /* الكتالوج */
