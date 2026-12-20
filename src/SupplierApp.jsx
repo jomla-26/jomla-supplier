@@ -1590,12 +1590,12 @@ function StockVoucherDetail({ voucherId, onClose }) {
 
 function buildStockVoucherHTML(data) {
   const { voucher, lines } = data;
-  const rows = lines.map((l, n) => `<tr><td>${n + 1}</td><td>${l.product_name}${l.variant_label ? ` — ${l.variant_label}` : ""}${(l.variant_sku || l.supplier_sku) ? ` <span class="sku">#${l.variant_sku || l.supplier_sku}</span>` : ""}</td>
-    <td>${l.unit}</td><td>${Number(l.change_qty) >= 0 ? "+" : ""}${l.change_qty}</td></tr>`).join("");
+  const rows = lines.map((l, n) => `<tr><td>${n + 1}</td><td>${esc(l.product_name)}${l.variant_label ? ` — ${esc(l.variant_label)}` : ""}${(l.variant_sku || l.supplier_sku) ? ` <span class="sku">#${esc(l.variant_sku || l.supplier_sku)}</span>` : ""}</td>
+    <td>${esc(l.unit)}</td><td>${Number(l.change_qty) >= 0 ? "+" : ""}${l.change_qty}</td></tr>`).join("");
   const title = voucher.voucher_type === "addition" ? "فاتورة إضافة مخزون" : "فاتورة خصم مخزون";
 
   return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/>
-<title>${title} — ${voucher.voucher_number}</title><style>
+<title>${title} — ${esc(voucher.voucher_number)}</title><style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@700;800&family=Tajawal:wght@400;500;700&display=swap');
 *{box-sizing:border-box}body{font-family:'Tajawal',sans-serif;color:#17140f;margin:0;padding:32px;background:#fff}
 .sheet{max-width:780px;margin:0 auto}
@@ -1624,7 +1624,7 @@ tbody td:first-child{width:40px;text-align:center;color:#3a362a}
 <header><img src="${LOGO_FULL}" alt="جملة" style="height:56px;width:auto;display:block"/>
 <div><h2 class="doc-title">${title}</h2><div class="doc-meta">
 رقم الفاتورة: <strong>${voucher.voucher_number}</strong><br/>التاريخ: ${new Date(voucher.created_at).toLocaleString("ar")}<br/>
-السبب: ${voucher.reason || "—"}</div></div></header>
+السبب: ${esc(voucher.reason || "—")}</div></div></header>
 <table><thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th></tr></thead>
 <tbody>${rows}</tbody></table>
 </div></body></html>`;
